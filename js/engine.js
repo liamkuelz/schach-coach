@@ -14,8 +14,8 @@ async function preload(url, onProgress) {
   }
 }
 
-export async function createEngine({ lite = false, onProgress = () => {} } = {}) {
-  const threads = self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1;
+export async function createEngine({ lite = false, onProgress = () => {}, threads: wanted } = {}) {
+  const threads = wanted || (self.crossOriginIsolated ? Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)) : 1);
   const file = `stockfish-19${lite ? '-lite' : ''}${threads > 1 ? '' : '-single'}`;
   await preload(new URL(`${file}.wasm`, DIR), onProgress);
   const worker = new Worker(new URL(`${file}.js`, DIR));

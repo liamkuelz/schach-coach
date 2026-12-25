@@ -28,6 +28,9 @@
           <option value="max">Maximal (volles Stockfish, dauert länger)</option>
         </select>
       </label>
+      <div class="row" id="styleRow" hidden>
+        <button id="styleBtn" type="button" class="primary">✨ Spielstil-Analyse</button>
+      </div>
       <p id="status" role="status"></p>
       <ul id="games" class="games"></ul>
     </section>
@@ -118,6 +121,26 @@
         <p class="muted">Aufgaben: Lichess-Datenbank (CC0)</p>
       </section>
     </div>
+  </main>
+
+  <main id="style" hidden>
+    <section class="card coach">
+      <div class="avatar"></div>
+      <div>
+        <strong id="scoach"></strong>
+        <p id="ssay" aria-live="polite"></p>
+        <label class="row">Auswerten:
+          <select id="scount"><option value="20">die letzten 20 Partien</option><option value="50">die letzten 50 Partien (dauert länger)</option></select>
+          <button id="sagain" type="button">Neu starten</button>
+        </label>
+      </div>
+    </section>
+    <section class="card center" id="sprogressBox">
+      <progress id="sprogress" max="1" value="0"></progress>
+      <p id="sstatus"></p>
+      <button id="scancel" type="button">Abbrechen</button>
+    </section>
+    <div id="sresult"></div>
   </main>
 
   <footer class="muted" style="text-align:center;padding:12px">Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3) · Figuren: Cburnett, CC BY-SA 3.0 · Unabhängiges Projekt, nicht von Chess.com</footer>

@@ -6,6 +6,7 @@ import { createBoard, BADGE } from './board.js';
 import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review.js';
 import { dance } from './party.js';
 import { createTrainer } from './trainer.js';
+import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
 import { mountAvatars, moodFor, talk, hush } from './avatar.js';
@@ -19,12 +20,13 @@ const save = (patch) => { try { localStorage.setItem(STORE, JSON.stringify({ ...
 
 const board = createBoard($('board'));
 let engine = null, engineLevel = null, starting = null;
-let trainer = null;
+let trainer = null, styleView = null, styleUser = '';
 let run = 0;          // erhöht sich, um eine laufende Analyse abzubrechen
 let cur = null;       // { game, review, opening, ply, flip, retry }
 
 function show(view) {
-  for (const v of ['start', 'loading', 'review', 'puzzles']) $(v).hidden = v !== view;
+  for (const v of ['start', 'loading', 'review', 'puzzles', 'style']) $(v).hidden = v !== view;
+  if (view !== 'style') styleView?.stop();
   $('tabPuzzles').classList.toggle('on', view === 'puzzles');
   $('tabGames').classList.toggle('on', view !== 'puzzles');
   if (view !== 'puzzles') trainer?.stop();
@@ -65,9 +67,12 @@ $('userForm').onsubmit = async (e) => {
   if (!user) return;
   $('status').textContent = 'Lade Partien …';
   $('games').replaceChildren();
+  $('styleRow').hidden = true;
   try {
     const games = await loadGames(user);
     save({ user });
+    styleUser = user;
+    $('styleRow').hidden = !games.length;
     $('status').textContent = games.length ? 'Tippe eine Partie an.' : 'Noch keine Partien gefunden.';
     $('games').replaceChildren(...games.map((g) => gameItem(g, '', () => analyse(g))));
   } catch (err) {
@@ -91,6 +96,19 @@ $('pgnGo').onclick = () => {
     alert('Diese PGN kann ich nicht lesen. Kopiere bitte die komplette Partie.');
   }
 };
+
+/* ---------- Spielstil ---------- */
+
+function openStyle() {
+  run++;
+  cur = null;
+  window.speechSynthesis?.cancel();
+  show('style');
+  styleView.start(styleUser);
+}
+$('styleBtn').onclick = openStyle;
+$('sagain').onclick = openStyle;
+$('scancel').onclick = () => goHome();
 
 /* ---------- Analyse ---------- */
 
@@ -480,6 +498,19 @@ $('strength').onchange = () => save({ speed: $('strength').value });
 mountAvatars();
 document.querySelector('#loading .avatar').dataset.mood = 'think';
 trainer = createTrainer({ config, load, save });
+styleView = createStyleView({
+  config,
+  practise: (rating) => {
+    if (rating) {
+      $('elo').value = Math.min(2800, Math.max(400, Math.round(rating / 100) * 100));
+      save({ elo: Number($('elo').value) });
+      $('eloValue').textContent = $('elo').value;
+    }
+    trainer.stop();
+    $('tabPuzzles').click();
+  },
+});
+$('scoach').textContent = config.coachName;
 $('pcoach').textContent = config.coachName;
 const stored = load();
 $('user').value = stored.user || config.chesscomUser;
