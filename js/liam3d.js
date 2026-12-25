@@ -161,8 +161,8 @@ export function createStage(canvas) {
         c.rotation.y += dt * 2;
         if (c.position.y < 0) c.position.y = 4;
       }
-      camera.position.set(Math.sin(beat / 9) * 1.1, 1.9, 4.7);
-      camera.lookAt(0, 1.15, 0);
+      camera.position.set(Math.sin(beat / 9) * 1.1, 2.1, 5.8);
+      camera.lookAt(0, 1.45, 0);
       renderer.render(scene, camera);
       return p.move;
     },
