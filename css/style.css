@@ -91,49 +91,11 @@ td:first-child, th:first-child { text-align: left; }
 dialog { border: 0; border-radius: 18px; padding: 28px; max-width: 420px; text-align: center; background: var(--card); color: var(--ink); }
 dialog::backdrop { background: rgba(20, 15, 30, .7); }
 
-#party { overflow: hidden; width: min(420px, 94vw); }
+#party { width: min(520px, 96vw); padding: 16px; }
 #party h2 { font-size: 1.6rem; }
-#party .dancer { width: 100%; max-height: 55vh; }
-#party i { position: absolute; top: -12px; width: 8px; height: 14px; animation: fall linear infinite; }
-#party .hips, #party .torso, #party .arm, #party .leg { transform-box: view-box; }
-#party .hips { animation: bounce .5s ease-in-out infinite alternate; }
-#party .torso { transform-origin: 120px 225px; animation: sway 1s ease-in-out infinite alternate; }
-#party .arm.left { transform-origin: 86px 148px; animation: wave-l .5s ease-in-out infinite alternate; }
-#party .arm.right { transform-origin: 154px 148px; animation: wave-r .5s ease-in-out infinite alternate; }
-#party .leg.left { transform-origin: 104px 222px; animation: kick-l 1s ease-in-out infinite alternate; }
-#party .leg.right { transform-origin: 136px 222px; animation: kick-r 1s ease-in-out infinite alternate; }
-#party .mouth, #party .eye { opacity: 0; }
-#party .eye, #party .m-wow { opacity: 1; }
-@keyframes bounce { to { transform: translateY(-12px); } }
-@keyframes sway { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
-@keyframes wave-l { from { transform: rotate(-20deg); } to { transform: rotate(48deg); } }
-@keyframes wave-r { from { transform: rotate(-48deg); } to { transform: rotate(20deg); } }
-@keyframes kick-l { 0%, 50% { transform: none; } 100% { transform: rotate(24deg); } }
-@keyframes kick-r { 0% { transform: rotate(-24deg); } 50%, 100% { transform: none; } }
-@keyframes fall { to { top: 105%; transform: rotate(540deg); } }
-/* Choreo (9 s): Groove, Sprünge, Drehung, Twerk */
-#party .front { animation: front 9s step-end infinite; }
-#party .back { opacity: 0; animation: back 9s step-end infinite; }
-#party .jump { animation: jump 9s ease-in-out infinite; }
-#party .spin { transform-origin: 120px 200px; transform-box: view-box; animation: spin 9s linear infinite; }
-#party .upper, #party .booty, #party .lines { transform-box: view-box; }
-#party .booty { transform-origin: 120px 216px; animation: twerk .26s ease-in-out infinite alternate; }
-#party .upper { animation: lean .52s ease-in-out infinite alternate; }
-#party .lines { animation: buzz .26s step-end infinite; }
-#party .move { margin: 0 0 8px; height: 1.4em; font-weight: 700; }
-#party .move::after { content: 'Groove! 🕺'; animation: words 9s step-end infinite; }
-@keyframes front { 0% { opacity: 1; } 55% { opacity: 0; } }
-@keyframes back { 0% { opacity: 0; } 55% { opacity: 1; } }
-@keyframes jump { 0%, 22%, 30%, 38%, 100% { transform: none; } 26%, 34% { transform: translateY(-30px); } }
-@keyframes spin { 0%, 40% { transform: scaleX(1); } 43% { transform: scaleX(-1); } 46% { transform: scaleX(1); } 49% { transform: scaleX(-1); } 52%, 100% { transform: scaleX(1); } }
-@keyframes twerk { from { transform: translateY(-12px) scale(.96, 1.05); } to { transform: translateY(10px) scale(1.08, .93); } }
-@keyframes lean { from { transform: translateY(-2px); } to { transform: translateY(5px); } }
-@keyframes buzz { 50% { opacity: 0; } }
-@keyframes words { 0% { content: 'Groove! 🕺'; } 22% { content: 'Sprung! 🚀'; } 40% { content: 'Drehung! 🌀'; } 55% { content: 'Twerk! 🍑'; } }
-.tabs { display: flex; gap: 6px; margin-left: auto; }
-.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-#elo { width: 100%; padding: 0; accent-color: var(--accent); }
+#party canvas { display: block; width: 100%; height: min(58vh, 480px); border-radius: 12px; }
+#party .move { margin: 8px 0; font-weight: 700; }
+#party .row { justify-content: center; }
 #style { max-width: 720px; }
 .typeIcon { font-size: 4rem; line-height: 1.2; }
 .skill { display: grid; grid-template-columns: 8.5em 1fr 2.5em; gap: 10px; align-items: center; margin: 7px 0; }
@@ -141,3 +103,7 @@ header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .skill i { display: block; height: 100%; background: var(--accent); border-radius: 8px; }
 #style h3 { margin: 12px 0 2px; }
 #style p { margin: 4px 0 8px; }
+.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#elo { width: 100%; padding: 0; accent-color: var(--accent); }
