@@ -1,7 +1,7 @@
 /** Taktikaufgaben mit wählbarer Elo-Stärke */
 import { Chess } from '../vendor/chess.js';
 import { createBoard } from './board.js';
-import { pickPuzzle, startPuzzle, tryMove } from './puzzles.js';
+import { pickPuzzle, puzzleRating, startPuzzle, tryMove } from './puzzles.js';
 import { sanDe, lineFrom } from './coach.js';
 import { talk } from './avatar.js';
 
@@ -52,14 +52,14 @@ export function createTrainer({ config, load, save }) {
       }
       if (token !== run) return;
     }
-    const puzzle = pickPuzzle(list, Number($('elo').value), load().solved);
+    const puzzle = pickPuzzle(list, puzzleRating(Number($('elo').value)), load().solved);
     state = startPuzzle(puzzle);
     clean = true;
     const white = state.fen.split(' ')[1] === 'w';
     flip = !white;
     show(state.before);
     say(call(`Du spielst ${white ? 'Weiß' : 'Schwarz'}. Finde den besten Zug!`));
-    $('pinfo').textContent = `Aufgabe mit ${state.rating} Elo`;
+    $('pinfo').textContent = `Für deine Stärke ${$('elo').value} · Aufgaben-Wertung ${state.rating}`;
     later(600, () => { show(state.fen, state.first); wait(); });
   }
 

@@ -6,9 +6,14 @@ const play = (fen, uci) => {
   return c;
 };
 
-/** Zufällige Aufgabe nahe der Wunsch-Elo */
-export function pickPuzzle(list, elo, seen = [], random = Math.random) {
+/** Aufgaben-Wertungen liegen weit über der Partie-Elo: 1000er lösen 1000er-Aufgaben sofort. */
+export const puzzleRating = (elo) => Math.round(elo <= 1800 ? elo + 600 : 2400 + (elo - 1800) * 0.35);
+
+/** Zufällige Aufgabe nahe der Wunsch-Wertung; ab 1200 mit mindestens zwei eigenen Zügen */
+export function pickPuzzle(puzzles, elo, seen = [], random = Math.random) {
   const skip = new Set(seen);
+  const deep = elo >= 1200 ? puzzles.filter((p) => p[2].split(' ').length >= 4) : [];
+  const list = deep.length ? deep : puzzles;
   for (const width of [60, 150, 400, 4000]) {
     const near = list.filter((p) => Math.abs(p[3] - elo) <= width && !skip.has(p[0]));
     if (near.length) return near[Math.floor(random() * near.length)];

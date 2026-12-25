@@ -26,7 +26,7 @@ export const BADGE = {
 
 const FILES = 'abcdefgh';
 
-/** Zeichnet das Brett als SVG; Ziehen per Antippen (Startfeld, dann Zielfeld). */
+/** Zeichnet das Brett als SVG; Züge per Antippen oder Ziehen. */
 export function createBoard(el) {
   let state = { fen: new Chess().fen() };
   let selected = null, handler = null;
@@ -104,18 +104,68 @@ export function createBoard(el) {
     front.innerHTML = top;
   }
 
-  el.addEventListener('click', (e) => {
-    const sq = e.target.dataset?.sq;
-    if (!handler || !sq) return;
+  /* Antippen (Start, dann Ziel) und Ziehen mit Finger oder Maus */
+  let drag = null;   // { sq, id, node, x, y, moved, again }
+
+  // Feld aus der Position berechnen, so zählt auch ein Tipp auf die Randbeschriftung
+  function spot(e) {
+    const box = el.firstElementChild.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / box.width) * 320, y = ((e.clientY - box.top) / box.height) * 320;
+    if (x < 0 || y < 0 || x >= 320 || y >= 320) return { x, y, sq: null };
+    const col = Math.floor(x / 40), row = Math.floor(y / 40);
+    return { x, y, sq: FILES[state.flip ? 7 - col : col] + (state.flip ? row + 1 : 8 - row) };
+  }
+  const legal = (from, to) => new Chess(state.fen).moves({ square: from, verbose: true })
+    .find((m) => m.to === to && (!m.promotion || m.promotion === 'q'));
+
+  function play(move) {
+    selected = null;
+    const node = shown.get(move.from)?.node;
+    if (node) { node.classList.remove('instant'); place(node, move.to); }
+    front.innerHTML = '';
+    handler(move);
+  }
+
+  el.addEventListener('pointerdown', (e) => {
+    const { x, y, sq } = spot(e);
+    if (!handler || !sq || drag || e.button > 0) return;
+    e.preventDefault();
+    const move = selected && legal(selected, sq);
+    if (move) { play(move); return; }
     const chess = new Chess(state.fen);
-    const move = selected && chess.moves({ square: selected, verbose: true }).find((m) => m.to === sq && (!m.promotion || m.promotion === 'q'));
-    if (move) { selected = null; handler(move); return; }
-    selected = chess.get(sq)?.color === chess.turn() ? sq : null;
+    const own = chess.get(sq)?.color === chess.turn();
+    const again = own && selected === sq;
+    selected = own ? sq : null;
+    if (own) {
+      el.setPointerCapture?.(e.pointerId);
+      drag = { sq, id: e.pointerId, node: shown.get(sq)?.node, x, y, moved: false, again };
+    }
     draw();
   });
 
+  el.addEventListener('pointermove', (e) => {
+    if (!drag?.node || e.pointerId !== drag.id) return;
+    const { x, y } = spot(e);
+    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 6) return;
+    if (!drag.moved) { drag.moved = true; drag.node.classList.add('instant'); layer.append(drag.node); }
+    drag.node.style.transform = `translate(${x - 20}px, ${y - 20}px)`;
+  });
+
+  function drop(e, cancelled) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { sq: from, node, moved, again } = drag;
+    drag = null;
+    const to = cancelled ? null : spot(e).sq;
+    const move = handler && to && to !== from && legal(from, to);
+    if (move) { play(move); return; }
+    if (moved) { node.classList.remove('instant'); place(node, from); }
+    else if (again) { selected = null; draw(); }
+  }
+  el.addEventListener('pointerup', (e) => drop(e, false));
+  el.addEventListener('pointercancel', (e) => drop(e, true));
+
   return {
-    set(next) { state = next; selected = null; draw(); },
+    set(next) { state = next; selected = null; drag = null; draw(); },
     onMove(cb) { handler = cb; selected = null; },
   };
 }
