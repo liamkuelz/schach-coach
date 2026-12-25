@@ -133,3 +133,66 @@ export function summary(review, color, name, result) {
   const tip = blunders ? ` Tipp: Prüfe vor jedem Zug, welche Schachs und Schlagzüge dein Gegner danach hat. ${blunders === 1 ? 'Ein Patzer wäre' : `${blunders} Patzer wären`} so vielleicht vermeidbar gewesen.` : ' Kein einziger Patzer, das ist richtig gut!';
   return `${start} ${level}${phases}${tip}`;
 }
+
+/** Zugfolge ab `fen` als deutsche Notation mit Zwischenstellungen */
+export function lineFrom(fen, ucis) {
+  const c = new Chess(fen), out = [];
+  for (const uci of ucis || []) {
+    let m;
+    try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }); } catch { break; }
+    out.push({ san: sanDe(m.san), fen: c.fen(), from: m.from, to: m.to, captured: m.captured });
+  }
+  return out;
+}
+
+const balance = (fen, color) => {
+  let sum = 0;
+  for (const p of new Chess(fen).board().flat()) if (p) sum += (p.color === color ? 1 : -1) * VALUE[p.type];
+  return sum;
+};
+const worth = (n) => (n === 1 ? 'einen Bauern' : n === 3 ? 'einen Springer oder Läufer' : n === 5 ? 'einen Turm' : n === 9 ? 'die Dame' : `${n} Bauerneinheiten`);
+
+/** Material, das sich über eine Folge ändert. Ein letzter Schlagzug zählt nur, wenn er nicht zurückgeschlagen werden kann. */
+function swing(startFen, line, color) {
+  const last = line.at(-1);
+  const open = last?.captured && line.length > 1 && see(new Chess(last.fen), last.to) > 0;
+  const l = open ? line.slice(0, -1) : line;
+  return l.length ? balance(l.at(-1).fen, color) - balance(startFen, color) : 0;
+}
+
+/** Ausführliche Begründung zu einem Zug */
+export function why(m, { mine } = {}) {
+  const bad = ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(m.cls);
+  const whose = mine ? 'Deine Gewinnchance' : 'Die Gewinnchance deines Gegners';
+  const before = Math.round(m.winBefore), after = Math.round(m.winAfter);
+  const parts = [];
+  const does = ideas(m.fenBefore, m.uci);
+  const played = [{ uci: m.uci }, ...(m.replyPv || []).slice(0, 4).map((uci) => ({ uci }))].map((x) => x.uci);
+  const line = lineFrom(m.fenBefore, played);
+  const next = line.slice(1).map((x) => x.san).join(' ');
+  const diff = swing(m.fenBefore, line, m.color);
+
+  if (bad) {
+    parts.push(`${sanDe(m.san)} war nicht gut. ${whose} fällt von ${before} % auf ${after} %.`);
+    if (next) parts.push(`So kann es weitergehen: ${next}.`);
+    if (diff <= -1) parts.push(`Dabei ${mine ? 'verlierst du' : 'verliert dein Gegner'} unterm Strich ${worth(-diff)}.`);
+    else parts.push('Material geht dabei nicht sofort verloren, aber die Figuren stehen danach schlechter: weniger Aktivität, ein unsichererer König oder schwächere Bauern.');
+    if (m.bestSan) {
+      const best = lineFrom(m.fenBefore, (m.bestPv || []).slice(0, 5));
+      const gain = swing(m.fenBefore, best, m.color);
+      const r = ideas(m.fenBefore, m.bestUci);
+      parts.push(`Stärker war ${sanDe(m.bestSan)}${r.length ? `, denn der Zug ${r.join(' und ')}` : ''}.`);
+      if (best.length > 1) parts.push(`Die Folge wäre: ${best.map((x) => x.san).join(' ')}${gain >= 1 ? `, und ${mine ? 'du gewinnst' : 'dein Gegner gewinnt'} ${worth(gain)}` : ''}.`);
+    }
+  } else {
+    parts.push(`${sanDe(m.san)} war gut. ${whose} liegt bei ${after} %${Math.abs(after - before) <= 2 ? ' und bleibt damit erhalten' : ''}.`);
+    if (does.length) parts.push(`Der Zug ${does.join(' und ')}.`);
+    else if (m.cls === 'forced') parts.push('Es gab keine andere Wahl.');
+    else parts.push('Er hält die Figuren zusammen und gibt dem Gegner keine neue Angriffsmöglichkeit.');
+    if (diff >= 1) parts.push(`In der Folge ${mine ? 'gewinnst du' : 'gewinnt dein Gegner'} ${worth(diff)}.`);
+    if (m.secondGap >= 10) parts.push('Jeder andere Zug wäre deutlich schlechter gewesen.');
+    if (!m.isBest && m.bestSan) parts.push(`Noch etwas genauer war ${sanDe(m.bestSan)}.`);
+    if (next) parts.push(`So kann es weitergehen: ${next}.`);
+  }
+  return parts.join(' ');
+}

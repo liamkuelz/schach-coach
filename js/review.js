@@ -116,3 +116,18 @@ export function buildReview(fens, moves, evals, bookPlies = 0) {
   }
   return { moves: out, scores, accuracy, counts, phases };
 }
+
+// Genauigkeit -> Elo (Näherung; Chess.com veröffentlicht seine Formel nicht)
+const ELO = [[0, 100], [45, 150], [55, 350], [62, 600], [68, 850], [73, 1100], [78, 1350], [82, 1600], [86, 1850], [90, 2150], [94, 2500], [98, 2800], [100, 2900]];
+
+/** `moves` = eigene Züge; bei wenigen Zügen bleibt die Schätzung nah am Ausgangswert */
+export function estimateElo(accuracy, rating, moves = 40) {
+  if (accuracy == null) return null;
+  const i = Math.max(1, ELO.findIndex(([acc]) => acc >= accuracy));
+  const [a0, e0] = ELO[i - 1], [a1, e1] = ELO[i];
+  let elo = e0 + ((accuracy - a0) / (a1 - a0)) * (e1 - e0);
+  if (rating) elo = (elo + rating) / 2;
+  const base = rating || 1000;
+  elo = base + (elo - base) * Math.min(1, moves / 25);
+  return Math.round(elo / 50) * 50;
+}

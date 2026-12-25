@@ -3,8 +3,9 @@ import config from './config.js';
 import { loadGames } from './chesscom.js';
 import { createEngine } from './engine.js';
 import { createBoard, BADGE } from './board.js';
-import { buildReview, terminalScore, winPct, uciOf } from './review.js';
-import { explain, summary, sanDe } from './coach.js';
+import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review.js';
+import { dance } from './party.js';
+import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
 import { mountAvatars, moodFor, talk, hush } from './avatar.js';
 
@@ -50,7 +51,7 @@ function gameItem(game, extra, onClick) {
 function renderArchive() {
   const archive = load().archive || [];
   $('archiveCard').hidden = !archive.length;
-  $('archive').replaceChildren(...archive.map((a) => gameItem(a.game, `Genauigkeit ${a.accuracy.toFixed(1)} %`, () => openReview(a.game, a.evals))));
+  $('archive').replaceChildren(...archive.map((a) => gameItem(a.game, `Genauigkeit ${a.accuracy.toFixed(1)} % ${a.elo ? ` · ca. ${a.elo} Elo` : ''}`, () => openReview(a.game, a.evals))));
 }
 
 $('userForm').onsubmit = async (e) => {
@@ -115,7 +116,7 @@ async function analyse(game) {
     }
     if (mine !== run) return;
     openReview(game, evals);
-    const entry = { game, evals: cur.evals, level, accuracy: cur.review.accuracy[game.color] ?? 0 };
+    const entry = { game, evals: cur.evals, level, accuracy: cur.review.accuracy[game.color] ?? 0, elo: cur.elo[game.color] };
     save({ archive: [entry, ...(load().archive || []).filter((a) => a.game.id !== game.id)].slice(0, 20) });
   } catch (err) {
     if (mine !== run) return;
@@ -133,7 +134,12 @@ function openReview(game, evals) {
   const opening = findOpening(moves.map((m) => m.san));
   // nur behalten, was die Auswertung braucht
   const slim = evals.map((e) => ({ lines: e.lines.map((l) => ({ score: l.score, pv: l.pv.slice(0, 6) })) }));
-  cur = { game, evals: slim, fens, opening, review: buildReview(fens, moves, slim, opening.plies), ply: 0, flip: game.color === 'b', retry: null };
+  cur = { game, evals: slim, fens, opening, review: buildReview(fens, moves, slim, opening.plies), ply: 0, flip: game.color === 'b', retry: null, playing: 0, danced: false };
+  const end = terminalScore(new Chess(fens.at(-1)));
+  if (!game.result && end) cur.game = { ...game, result: end.winner === 'd' ? 'draw' : end.winner === game.color ? 'win' : 'loss' };
+  const { accuracy, moves: done } = cur.review;
+  const count = (c) => done.filter((m) => m.color === c).length;
+  cur.elo = { [game.color]: estimateElo(accuracy[game.color], game.myRating, count(game.color)), [game.color === 'w' ? 'b' : 'w']: estimateElo(accuracy[game.color === 'w' ? 'b' : 'w'], game.oppRating, count(game.color === 'w' ? 'b' : 'w')) };
   $('opening').textContent = opening.name || 'Eröffnung';
   $('engineInfo').textContent = engine ? `Analysiert mit ${engine.name}` : 'Gespeicherte Analyse';
   renderCounts();
@@ -149,6 +155,7 @@ function renderCounts() {
   const me = game.color, op = me === 'w' ? 'b' : 'w';
   const pct = (v) => (v == null ? '–' : v.toFixed(1));
   const rows = [`<tr><th></th><th>${esc(game.me)}</th><th>${esc(game.opp)}</th></tr>`,
+    `<tr><td><b>Spielstärke (Elo, geschätzt)</b></td><td><b>${cur.elo[me] ?? '–'}</b></td><td>${cur.elo[op] ?? '–'}</td></tr>`,
     `<tr><td><b>Genauigkeit</b></td><td><b>${pct(review.accuracy[me])}</b></td><td>${pct(review.accuracy[op])}</td></tr>`];
   for (const [key, label] of [['opening', 'Eröffnung'], ['middlegame', 'Mittelspiel'], ['endgame', 'Endspiel']]) {
     rows.push(`<tr><td>${label}</td><td>${pct(review.phases[me][key])}</td><td>${pct(review.phases[op][key])}</td></tr>`);
@@ -239,12 +246,15 @@ function nextKey() {
   goto(cur.review.moves.length);
   say('Das waren alle Schlüsselmomente. Such dir gern die nächste Partie aus!');
   actions(['Neue Partie', goHome, true]);
+  cur.danced = false;
+  celebrate();
 }
 
 function goto(ply) {
   const { review, fens, game } = cur;
   cur.ply = Math.max(0, Math.min(review.moves.length, ply));
   cur.retry = null;
+  cur.playing++;
   board.onMove(null);
   const m = review.moves[cur.ply - 1];
   const bad = m && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(m.cls);
@@ -256,7 +266,8 @@ function goto(ply) {
   const on = $('moves').querySelector('.on');
   if (on) $('moves').scrollTop = on.parentElement.offsetTop - 80;
   if (!m) {
-    say(summary(review, game.color, config.name, game.result));
+    const elo = cur.elo[game.color];
+    say(summary(review, game.color, config.name, game.result) + (elo ? ` In dieser Partie hast du ungefähr auf dem Niveau von ${elo} Elo gespielt${review.moves.length < 20 ? ', bei so wenigen Zügen ist das aber sehr grob' : ''}.` : ''));
     actions(['Schlüsselmomente ansehen', nextKey, true], ['Von vorne durchgehen', () => goto(1)]);
     return;
   }
@@ -266,8 +277,37 @@ function goto(ply) {
     bad && mine && ['Nochmal versuchen', () => startRetry(cur.ply), true],
     !m.isBest && m.bestUci && ['Besten Zug zeigen', () => showBest(m)],
     bad && m.replyUci && ['Antwort zeigen', () => board.set({ fen: m.fenAfter, flip: cur.flip, arrow: [m.replyUci.slice(0, 2), m.replyUci.slice(2, 4)] })],
+    ['Warum?', () => explainWhy(cur.ply), true],
     ['Nächster Schlüsselmoment', nextKey],
   );
+  if (cur.ply === review.moves.length) celebrate();
+}
+
+function celebrate() {
+  if (cur.game.result !== 'win' || cur.danced) return;
+  cur.danced = true;
+  dance(config.name);
+}
+
+function explainWhy(ply) {
+  const m = cur.review.moves[ply - 1];
+  const mine = m.color === cur.game.color;
+  say(why(m, { mine }), m.cls, moodFor(m.cls, mine));
+  actions(
+    ['Folge abspielen', () => playLine(m, [m.uci, ...m.replyPv.slice(0, 4)]), true],
+    !m.isBest && m.bestUci && ['Bessere Folge abspielen', () => playLine(m, m.bestPv.slice(0, 5))],
+    ['Zurück zum Zug', () => goto(ply)],
+  );
+}
+
+/** Spielt eine Zugfolge Schritt für Schritt auf dem Brett vor */
+function playLine(m, ucis) {
+  const game = cur, run = ++cur.playing;
+  const line = lineFrom(m.fenBefore, ucis);
+  board.set({ fen: m.fenBefore, flip: cur.flip });
+  line.forEach((step, i) => setTimeout(() => {
+    if (cur === game && cur.playing === run) board.set({ fen: step.fen, flip: cur.flip, lastMove: [step.from, step.to] });
+  }, 700 * (i + 1)));
 }
 
 function showBest(m) {
@@ -275,6 +315,7 @@ function showBest(m) {
 }
 
 function startRetry(ply) {
+  cur.playing++;
   const m = cur.review.moves[ply - 1];
   cur.retry = m;
   const base = { fen: m.fenBefore, flip: cur.flip };
