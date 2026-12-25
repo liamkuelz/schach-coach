@@ -310,6 +310,10 @@ function goto(ply) {
 function celebrate() {
   if (cur.game.result !== 'win' || cur.danced) return;
   cur.danced = true;
+  // Engine vorher beenden: zusammen mit der 3D-Grafik wird Handys sonst der Speicher knapp (Seite stürzt ab).
+  // Sie startet beim nächsten selbst gezogenen Zug von allein neu.
+  engine?.quit();
+  engine = null;
   dance(config.name);
 }
 

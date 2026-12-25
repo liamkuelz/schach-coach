@@ -33,10 +33,15 @@ export function dance(name) {
     stage = createStage(box.querySelector('canvas'));
     box.stage = stage;                       // zum Prüfen
     const label = box.querySelector('.move');
-    const loop = () => {
+    // Auf dem Handy reichen 30 Bilder pro Sekunde
+    const gap = window.matchMedia?.('(pointer: coarse)').matches ? 30 : 0;
+    let drawn = 0;
+    const loop = (now = performance.now()) => {
+      frame = requestAnimationFrame(loop);
+      if (now - drawn < gap) return;
+      drawn = now;
       const move = stage.render(music?.beat() ?? ((performance.now() - t0) / 1000) * (BPM / 60));
       if (label.textContent !== words[move]) label.textContent = words[move];
-      frame = requestAnimationFrame(loop);
     };
     loop();
   }).catch(() => {

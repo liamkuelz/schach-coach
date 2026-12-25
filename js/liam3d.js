@@ -2,6 +2,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { pose } from './choreo.js';
 
+// Handys: weniger Auflösung, Details und Effekte, sonst stürzt der Browser ab
+const small = window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...extra });
 
 function mesh(parent, geometry, material, [x, y, z] = [0, 0, 0], scale) {
@@ -13,8 +15,8 @@ function mesh(parent, geometry, material, [x, y, z] = [0, 0, 0], scale) {
   return m;
 }
 const group = (parent, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
-const ball = (r) => new THREE.SphereGeometry(r, 24, 18);
-const tube = (r, len) => new THREE.CapsuleGeometry(r, len, 8, 16);
+const ball = (r) => new THREE.SphereGeometry(r, small ? 14 : 24, small ? 10 : 18);
+const tube = (r, len) => new THREE.CapsuleGeometry(r, len, small ? 4 : 8, small ? 10 : 16);
 
 function buildHead(neck) {
   const head = group(neck, 0, 0.3, 0);
@@ -103,9 +105,9 @@ function apply(liam, p) {
 }
 
 export function createStage(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-  renderer.shadowMap.enabled = true;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !small, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(small ? 1.25 : 2, window.devicePixelRatio || 1));
+  renderer.shadowMap.enabled = !small;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#171226');
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 50);
@@ -125,7 +127,7 @@ export function createStage(canvas) {
     tiles.push({ m, x, z });
   }
   const colors = ['#ff4fa0', '#ffd23f', '#4fb7ff', '#8be04e', '#b48ad8'];
-  const confetti = Array.from({ length: 140 }, (_, i) => {
+  const confetti = Array.from({ length: small ? 50 : 140 }, (_, i) => {
     const m = mesh(scene, new THREE.PlaneGeometry(0.06, 0.09), new THREE.MeshBasicMaterial({ color: colors[i % 5], side: THREE.DoubleSide }),
       [(Math.random() - 0.5) * 4.5, Math.random() * 4, (Math.random() - 0.5) * 3]);
     m.userData.speed = 0.4 + Math.random() * 0.7;
