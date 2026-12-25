@@ -5,6 +5,7 @@ import { createEngine } from './engine.js';
 import { createBoard, BADGE } from './board.js';
 import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review.js';
 import { dance } from './party.js';
+import { createTrainer } from './trainer.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
 import { mountAvatars, moodFor, talk, hush } from './avatar.js';
@@ -17,12 +18,16 @@ const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || {};
 const save = (patch) => { try { localStorage.setItem(STORE, JSON.stringify({ ...load(), ...patch })); } catch { /* Speicher voll oder gesperrt */ } };
 
 const board = createBoard($('board'));
-let engine = null, engineLevel = null;
+let engine = null, engineLevel = null, starting = null;
+let trainer = null;
 let run = 0;          // erhöht sich, um eine laufende Analyse abzubrechen
 let cur = null;       // { game, review, opening, ply, flip, retry }
 
 function show(view) {
-  for (const v of ['start', 'loading', 'review']) $(v).hidden = v !== view;
+  for (const v of ['start', 'loading', 'review', 'puzzles']) $(v).hidden = v !== view;
+  $('tabPuzzles').classList.toggle('on', view === 'puzzles');
+  $('tabGames').classList.toggle('on', view !== 'puzzles');
+  if (view !== 'puzzles') trainer?.stop();
 }
 
 async function getEngine(level) {
@@ -211,7 +216,7 @@ function players() {
 }
 
 function say(text, cls, mood = 'happy') {
-  const face = document.querySelector('.coach .avatar');
+  const face = document.querySelector('#review .coach .avatar');
   face.dataset.mood = mood;
   talk(face, text);
   $('coachName').textContent = config.coachName;
@@ -255,7 +260,8 @@ function goto(ply) {
   cur.ply = Math.max(0, Math.min(review.moves.length, ply));
   cur.retry = null;
   cur.playing++;
-  board.onMove(null);
+  cur.explore = [];
+  board.onMove(freeMove);
   const m = review.moves[cur.ply - 1];
   const bad = m && ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(m.cls);
   board.set({ fen: fens[cur.ply], flip: cur.flip, lastMove: m && [m.from, m.to], badge: m?.cls });
@@ -276,7 +282,7 @@ function goto(ply) {
   actions(
     bad && mine && ['Nochmal versuchen', () => startRetry(cur.ply), true],
     !m.isBest && m.bestUci && ['Besten Zug zeigen', () => showBest(m)],
-    bad && m.replyUci && ['Antwort zeigen', () => board.set({ fen: m.fenAfter, flip: cur.flip, arrow: [m.replyUci.slice(0, 2), m.replyUci.slice(2, 4)] })],
+    m.replyUci && ['Was passiert jetzt?', () => { board.set({ fen: m.fenAfter, flip: cur.flip }); engineMove(m.fenAfter, m.replyUci); }],
     ['Warum?', () => explainWhy(cur.ply), true],
     ['Nächster Schlüsselmoment', nextKey],
   );
@@ -354,6 +360,85 @@ function startRetry(ply) {
   say(`${config.name ? `${config.name}, du` : 'Du'} bist am Zug (${m.color === 'w' ? 'Weiß' : 'Schwarz'}). Findest du etwas Besseres als ${sanDe(m.san)}? Tippe die Figur an, dann das Zielfeld.`);
 }
 
+/* ---------- Selbst ausprobieren ---------- */
+
+async function quickEval(fen) {
+  if (terminalScore(new Chess(fen))) return { lines: [] };
+  if (!engine) {
+    starting ||= createEngine({ lite: true }).finally(() => { starting = null; });
+    engine = await starting;
+    engineLevel = true;
+  }
+  return engine.analyse(fen, { depth: 14, movetime: 700 });
+}
+
+function engineMove(fen, known) {
+  const run = ++cur.playing, game = cur;
+  const go = (uci) => {
+    if (cur !== game || cur.playing !== run || !uci) return;
+    const move = new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    freeMove(move);
+  };
+  if (known) return go(known);
+  say('Mal sehen …', undefined, 'think');
+  actions();
+  quickEval(fen).then((e) => go(e.lines[0]?.pv[0])).catch(() => say('Die Engine will gerade nicht. Versuch es noch einmal.'));
+}
+
+/** Zug abseits der Partie: auf dem Brett zeigen und von Liam bewerten lassen */
+async function freeMove(move) {
+  const game = cur, run = ++cur.playing;
+  const { before, after } = move;
+  const lastMove = [move.from, move.to];
+  cur.retry = null;
+  cur.explore.push(move);
+  board.onMove(null);
+  board.set({ fen: after, flip: cur.flip, lastMove });
+  say('Mal sehen …', undefined, 'think');
+  actions();
+  try {
+    const evals = [await quickEval(before), await quickEval(after)];
+    if (cur !== game || cur.playing !== run) return;
+    const m = buildReview([before, after], [move], evals).moves[0];
+    showFree(m);
+  } catch {
+    if (cur !== game || cur.playing !== run) return;
+    say('Ich konnte den Zug nicht prüfen.');
+    actions(['Zurück zur Partie', () => goto(cur.ply), true]);
+  }
+}
+
+function showFree(m) {
+  const mine = m.color === cur.game.color;
+  const position = { fen: m.fenAfter, flip: cur.flip, lastMove: [m.from, m.to], badge: m.cls };
+  const over = new Chess(m.fenAfter).isGameOver();
+  board.set(position);
+  board.onMove(freeMove);
+  renderEval(m.scoreAfter);
+  say(explain(m, { mine, name: config.name }), m.cls, moodFor(m.cls, mine));
+  actions(
+    !over && ['Was passiert jetzt?', () => engineMove(m.fenAfter, m.replyUci), true],
+    ['Warum?', () => {
+      say(why(m, { mine }), m.cls, moodFor(m.cls, mine));
+      actions(!over && ['Was passiert jetzt?', () => engineMove(m.fenAfter, m.replyUci), true], ['Zurück', () => showFree(m)], ['Zurück zur Partie', () => goto(cur.ply)]);
+    }],
+    ['Zug zurück', takeBack],
+    ['Zurück zur Partie', () => goto(cur.ply)],
+  );
+}
+
+function takeBack() {
+  const last = cur.explore.pop();
+  const previous = cur.explore.pop();
+  if (previous) return freeMove(previous);
+  if (!last) return goto(cur.ply);
+  cur.playing++;
+  board.set({ fen: last.before, flip: cur.flip });
+  board.onMove(freeMove);
+  say('Zurückgenommen. Probier etwas anderes!');
+  actions(['Zurück zur Partie', () => goto(cur.ply), true]);
+}
+
 /* ---------- Bedienung ---------- */
 
 function goHome() {
@@ -365,6 +450,14 @@ function goHome() {
 }
 
 $('home').onclick = goHome;
+$('tabGames').onclick = goHome;
+$('tabPuzzles').onclick = () => {
+  run++;
+  window.speechSynthesis?.cancel();
+  cur = null;
+  show('puzzles');
+  trainer.open();
+};
 document.querySelector('.controls').onclick = (e) => {
   const go = e.target.dataset.go;
   if (go) goto({ first: 0, prev: cur.ply - 1, next: cur.ply + 1, last: cur.review.moves.length }[go]);
@@ -386,6 +479,8 @@ $('strength').onchange = () => save({ speed: $('strength').value });
 
 mountAvatars();
 document.querySelector('#loading .avatar').dataset.mood = 'think';
+trainer = createTrainer({ config, load, save });
+$('pcoach').textContent = config.coachName;
 const stored = load();
 $('user').value = stored.user || config.chesscomUser;
 $('strength').value = stored.speed || 'fast';

@@ -26,11 +26,12 @@ progress { width: min(360px, 90%); display: block; margin: 0 auto 14px; accent-c
 .res.win { background: #5a9e3f; } .res.loss { background: #c9332d; } .res.draw { background: #8a8f98; }
 .games small { display: block; color: var(--muted); }
 
-#review { display: grid; grid-template-columns: minmax(0, 560px) minmax(320px, 1fr); gap: 16px; align-items: start; }
-@media (max-width: 920px) { #review { grid-template-columns: minmax(0, 1fr); padding: 8px; } }
+#review, #puzzles { display: grid; grid-template-columns: minmax(0, 560px) minmax(320px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 920px) { #review, #puzzles { grid-template-columns: minmax(0, 1fr); padding: 8px; } }
 .boardRow { display: flex; gap: 6px; }
 #board { flex: 1; min-width: 0; }
-#board svg { display: block; width: 100%; border-radius: 6px; user-select: none; }
+#pboard { min-width: 0; }
+.board svg { display: block; width: 100%; border-radius: 6px; user-select: none; }
 .light { fill: #eeeed5; } .dark { fill: #7d945d; }
 .coord { font: 700 8px system-ui; pointer-events: none; } .on-light { fill: #7d945d; } .on-dark { fill: #eeeed5; }
 .badge-sym { font: 800 10px system-ui; fill: #fff; text-anchor: middle; }
@@ -129,3 +130,7 @@ dialog::backdrop { background: rgba(20, 15, 30, .7); }
 @keyframes lean { from { transform: translateY(-2px); } to { transform: translateY(5px); } }
 @keyframes buzz { 50% { opacity: 0; } }
 @keyframes words { 0% { content: 'Groove! 🕺'; } 22% { content: 'Sprung! 🚀'; } 40% { content: 'Drehung! 🌀'; } 55% { content: 'Twerk! 🍑'; } }
+.tabs { display: flex; gap: 6px; margin-left: auto; }
+.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#elo { width: 100%; padding: 0; accent-color: var(--accent); }
