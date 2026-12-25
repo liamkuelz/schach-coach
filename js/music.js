@@ -6,9 +6,30 @@ const BASS = [45, 45, 41, 43];                   // A, A, F, G
 const CHORDS = [[69, 72, 76], [69, 72, 76], [65, 69, 72], [67, 71, 74]];
 const LEAD = [81, 0, 84, 81, 0, 88, 0, 86, 84, 0, 81, 0, 79, 81, 0, 0];
 
+/** iPhones stellen Browser-Töne im Lautlos-Modus stumm; als „Wiedergabe“ angemeldet spielt die Musik trotzdem */
+function ignoreSilentSwitch() {
+  if (navigator.audioSession) {                  // Safari ab iOS 16.4
+    navigator.audioSession.type = 'playback';
+    return () => { navigator.audioSession.type = 'auto'; };
+  }
+  if (!/iP(hone|ad|od)/.test(navigator.userAgent)) return () => {};
+  // ältere iPhones: ein stilles Audio-Element schaltet ebenfalls auf Wiedergabe
+  const rate = 8000, wav = new Uint8Array(44 + rate).fill(128, 44), v = new DataView(wav.buffer);
+  const text = (at, s) => [...s].forEach((c, i) => { wav[at + i] = c.charCodeAt(0); });
+  text(0, 'RIFF'); v.setUint32(4, 36 + rate, true); text(8, 'WAVEfmt '); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); text(36, 'data'); v.setUint32(40, rate, true);
+  const url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
+  const silent = new Audio(url);
+  silent.loop = true;
+  silent.play().catch(() => {});
+  return () => { silent.pause(); URL.revokeObjectURL(url); };
+}
+
 export function createMusic() {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   if (!Ctx) return null;
+  const release = ignoreSilentSwitch();
   const ctx = new Ctx();
   const out = ctx.createGain();
   out.gain.value = 0.35;
@@ -55,12 +76,16 @@ export function createMusic() {
   }
   schedule();
   const timer = setInterval(schedule, 60);
-  ctx.resume?.();
+  const resume = () => { if (ctx.state !== 'running') ctx.resume?.()?.catch(() => {}); };
+  resume();
 
   return {
     /** Aktueller Takt, oder null, solange der Ton blockiert ist */
     beat: () => (ctx.state === 'running' ? Math.max(0, ctx.currentTime - start) / (step * 4) : null),
+    /** Holt blockierten Ton bei einem Antippen nach */
+    resume,
+    playing: () => ctx.state === 'running',
     toggle() { out.gain.value = out.gain.value ? 0 : 0.35; return out.gain.value > 0; },
-    stop() { clearInterval(timer); ctx.close(); },
+    stop() { clearInterval(timer); ctx.close(); release(); },
   };
 }

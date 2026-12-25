@@ -14,7 +14,15 @@ export function dance(name) {
   // Ton sofort starten, solange der Klick noch zählt (sonst blockiert ihn der Browser)
   const music = createMusic();
   const sound = box.querySelector('#sound');
-  sound.onclick = () => { sound.textContent = music?.toggle() ? '🔊 Ton an' : '🔇 Ton aus'; };
+  // War der Ton blockiert, startet ihn jedes Antippen im Fenster (ohne ihn dabei stumm zu schalten)
+  let blocked = false;
+  box.addEventListener('pointerdown', () => { blocked = music ? !music.playing() : false; music?.resume(); });
+  box.addEventListener('touchend', () => music?.resume());
+  sound.onclick = () => {
+    if (blocked) { blocked = false; sound.textContent = '🔊 Ton an'; return; }
+    sound.textContent = music?.toggle() ? '🔊 Ton an' : '🔇 Ton aus';
+  };
+  setTimeout(() => { if (music && !music.playing() && box.isConnected) sound.textContent = '🔈 Für Ton antippen'; }, 600);
   sound.hidden = !music;
 
   let stage = null, frame = 0, closed = false;
