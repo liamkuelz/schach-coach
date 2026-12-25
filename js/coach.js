@@ -175,7 +175,8 @@ export function why(m, { mine } = {}) {
   if (bad) {
     parts.push(`${sanDe(m.san)} war nicht gut. ${whose} fällt von ${before} % auf ${after} %.`);
     if (next) parts.push(`So kann es weitergehen: ${next}.`);
-    if (diff <= -1) parts.push(`Dabei ${mine ? 'verlierst du' : 'verliert dein Gegner'} unterm Strich ${worth(-diff)}.`);
+    if (line.at(-1) && new Chess(line.at(-1).fen).isCheckmate()) parts.push('Das endet im Schachmatt.');
+    else if (diff <= -1) parts.push(`Dabei ${mine ? 'verlierst du' : 'verliert dein Gegner'} unterm Strich ${worth(-diff)}.`);
     else parts.push('Material geht dabei nicht sofort verloren, aber die Figuren stehen danach schlechter: weniger Aktivität, ein unsichererer König oder schwächere Bauern.');
     if (m.bestSan) {
       const best = lineFrom(m.fenBefore, (m.bestPv || []).slice(0, 5));
