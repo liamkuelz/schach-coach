@@ -22,6 +22,6 @@ export async function loadGames(username, limit = 30) {
     const me = color === 'w' ? g.white : g.black;
     const opp = color === 'w' ? g.black : g.white;
     const result = me.result === 'win' ? 'win' : ['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient'].includes(me.result) ? 'draw' : 'loss';
-    return { id: g.url, pgn: g.pgn, color, result, me: me.username, myRating: me.rating, opp: opp.username, oppRating: opp.rating, speed: g.time_class, date: g.end_time * 1000 };
+    return { end: me.result === 'win' ? opp.result : me.result, id: g.url, pgn: g.pgn, color, result, me: me.username, myRating: me.rating, opp: opp.username, oppRating: opp.rating, speed: g.time_class, date: g.end_time * 1000 };
   });
 }

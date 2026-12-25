@@ -24,12 +24,6 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
 textarea { width: 100%; margin-top: 10px; }
 progress { width: min(360px, 90%); display: block; margin: 0 auto 14px; accent-color: var(--accent); }
 .muted { color: var(--muted); font-size: .85rem; }
-.games { list-style: none; padding: 0; margin: 8px 0 0; }
-.games li { display: flex; gap: 10px; padding: 9px 6px; border-top: 1px solid var(--line); cursor: pointer; }
-.games li:hover { background: var(--bg); }
-.games .res { width: 1.6em; text-align: center; border-radius: 5px; color: #fff; font-weight: 700; align-self: center; }
-.res.win { background: #5a9e3f; } .res.loss { background: #c9332d; } .res.draw { background: #8a8f98; }
-.games small { display: block; color: var(--muted); }
 
 #review, #puzzles { display: grid; grid-template-columns: minmax(0, 560px) minmax(320px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 920px) { #review, #puzzles { grid-template-columns: minmax(0, 1fr); padding: 8px; } }
@@ -112,3 +106,25 @@ dialog::backdrop { background: rgba(20, 15, 30, .7); }
 .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 #elo { width: 100%; padding: 0; accent-color: var(--accent); }
+
+/* Spieleübersicht */
+.ratings { display: flex; flex-wrap: wrap; gap: 8px; }
+.ratings span { border: 1px solid var(--line); border-radius: 20px; padding: 4px 12px; font-size: .9rem; }
+.balance { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 4px 0 8px; }
+.balance i.win, .pill.win { background: #4f8f36; } .balance i.draw, .pill.draw { background: #6f747d; } .balance i.loss, .pill.loss { background: #c9332d; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { font-size: .9rem; padding: 7px 12px; border-radius: 20px; }
+.filters button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.cards { list-style: none; padding: 0; margin: 8px 0 0; }
+.cards .day { margin: 16px 0 6px; font-weight: 700; }
+.cards .game { display: flex; gap: 12px; padding: 10px; margin-bottom: 8px; border: 1px solid var(--line); border-left: 5px solid #6f747d; border-radius: 12px; cursor: pointer; touch-action: manipulation; }
+.cards .game.win { border-left-color: #4f8f36; } .cards .game.loss { border-left-color: #c9332d; }
+.cards .game:hover { background: var(--bg); }
+.cards .game:active { transform: scale(.99); }
+.cards .game:focus-visible { outline: 3px solid var(--accent); }
+.thumb { width: 92px; height: 92px; align-self: center; flex: none; border-radius: 6px; }
+.info { min-width: 0; line-height: 1.35; }
+.opp { font-weight: 700; margin: 3px 0; overflow-wrap: anywhere; }
+.pill { color: #fff; border-radius: 20px; padding: 1px 9px; font-size: .8rem; font-weight: 700; }
+.how { color: var(--muted); font-size: .8rem; }
+.done { color: var(--accent); font-size: .85rem; font-weight: 700; }

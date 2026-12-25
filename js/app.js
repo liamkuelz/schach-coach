@@ -10,6 +10,7 @@ import { createTrainer } from './trainer.js';
 import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
+import { renderGames } from './gamelist.js';
 import { mountAvatars, moodFor, talk, hush } from './avatar.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,20 +53,11 @@ async function getEngine(level) {
 
 /* ---------- Startseite ---------- */
 
-function gameItem(game, extra, onClick) {
-  const li = document.createElement('li');
-  li.tabIndex = 0;
-  const res = { win: '1', loss: '0', draw: '½' }[game.result] || '•';
-  li.innerHTML = `<span class="res ${esc(game.result || 'draw')}">${res}</span><span>gegen ${esc(game.opp)}${game.oppRating ? ` (${esc(game.oppRating)})` : ''}<small>${esc([game.speed, new Date(game.date).toLocaleDateString('de-DE'), game.color === 'w' ? 'Weiß' : 'Schwarz', extra].filter(Boolean).join(' · '))}</small></span>`;
-  li.onclick = onClick;
-  li.onkeydown = (e) => { if (e.key === 'Enter') onClick(); };
-  return li;
-}
-
-function renderArchive() {
-  const archive = load().archive || [];
-  $('archiveCard').hidden = !archive.length;
-  $('archive').replaceChildren(...archive.map((a) => gameItem(a.game, `Genauigkeit ${a.accuracy.toFixed(1)} % ${a.elo ? ` · ca. ${a.elo} Elo` : ''}`, () => openReview(a.game, a.evals))));
+let loaded = [];
+// Schon analysierte Partien öffnen sofort; in der Liste bekommen sie ein Häkchen
+function renderList() {
+  const analysed = new Map((load().archive || []).map((x) => [x.game.id, x]));
+  renderGames($('games'), loaded, { analysed, onPick: analyse });
 }
 
 $('userForm').onsubmit = async (e) => {
@@ -81,7 +73,8 @@ $('userForm').onsubmit = async (e) => {
     styleUser = user;
     $('styleRow').hidden = !games.length;
     $('status').textContent = games.length ? 'Tippe eine Partie an.' : 'Noch keine Partien gefunden.';
-    $('games').replaceChildren(...games.map((g) => gameItem(g, '', () => analyse(g))));
+    loaded = games;
+    renderList();
   } catch (err) {
     $('status').textContent = err.message;
   }
@@ -470,7 +463,7 @@ function goHome() {
   run++;
   voice.stop();
   cur = null;
-  renderArchive();
+  renderList();
   show('start');
 }
 
@@ -525,7 +518,6 @@ const stored = load();
 $('user').value = stored.user || config.chesscomUser;
 $('strength').value = stored.speed || 'fast';
 if (config.name) { $('brand').textContent = `${config.name}s Schach-Coach`; document.title = `${config.name}s Schach-Coach`; }
-renderArchive();
 if (!stored.welcomed) {
   $('giftTitle').textContent = config.name ? `Für dich, ${config.name}!` : 'Ein Geschenk für dich!';
   $('giftText').textContent = config.dedication;
