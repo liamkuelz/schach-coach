@@ -59,20 +59,23 @@ export function toWav(data) {
   view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
   view.setUint32(24, RATE, true); view.setUint32(28, RATE * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
   text(36, 'data'); view.setUint32(40, data.length * 2, true);
-  data.forEach((v, i) => view.setInt16(44 + i * 2, Math.tanh(v * 1.8) * 30000, true));   // tanh: laut ohne Knacken
+  data.forEach((v, i) => view.setInt16(44 + i * 2, Math.tanh(v * 1.8) * 18000, true));       // etwas leiser als Liams Ansage   // tanh: laut ohne Knacken
   return view.buffer;
 }
 
 let url = null;
 
-export function createMusic() {
+/** `intro`: Liams Ansage, danach läuft die Musik im selben (schon freigeschalteten) Element */
+export function createMusic(intro) {
   if (typeof Audio === 'undefined') return null;
   url ||= URL.createObjectURL(new Blob([toWav(renderTrack())], { type: 'audio/wav' }));
-  const audio = new Audio(url);
-  audio.loop = true;
+  const audio = new Audio(intro || url);
+  audio.loop = !intro;
   const resume = () => { if (audio.paused) audio.play()?.catch(() => {}); };
   resume();                                      // noch im selben Klick, sonst blockiert das Handy
   let loops = 0, last = 0;
+  const music = () => { audio.onended = audio.onerror = null; audio.src = url; audio.loop = true; last = 0; audio.play()?.catch(() => {}); };
+  if (intro) audio.onended = audio.onerror = music;
 
   return {
     /** Aktueller Takt, oder null, solange der Ton blockiert ist */
@@ -86,6 +89,6 @@ export function createMusic() {
     resume,
     playing: () => !audio.paused,
     toggle() { audio.muted = !audio.muted; return !audio.muted; },
-    stop() { audio.pause(); audio.removeAttribute('src'); audio.load(); },
+    stop() { audio.onended = audio.onerror = null; audio.pause(); audio.removeAttribute('src'); audio.load(); },
   };
 }

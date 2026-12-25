@@ -1,7 +1,7 @@
 /** Siegestanz: Liam tanzt in 3D zu eigener Musik */
 import { createMusic, BPM } from './music.js';
 
-export function dance(name) {
+export function dance(name, intro) {
   if (document.getElementById('party')) return;
   const box = document.createElement('dialog');
   box.id = 'party';
@@ -12,7 +12,7 @@ export function dance(name) {
   document.body.append(box);
   box.showModal();
   // Ton sofort starten, solange der Klick noch zählt (sonst blockiert ihn der Browser)
-  const music = createMusic();
+  const music = createMusic(intro);
   const sound = box.querySelector('#sound');
   // War der Ton blockiert, startet ihn jedes Antippen im Fenster (ohne ihn dabei stumm zu schalten)
   let blocked = false;

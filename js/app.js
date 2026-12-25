@@ -5,6 +5,7 @@ import { createEngine } from './engine.js';
 import { createBoard, BADGE } from './board.js';
 import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review.js';
 import { dance } from './party.js';
+import { createVoice, kindFor, clipUrl } from './voice.js';
 import { createTrainer } from './trainer.js';
 import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
@@ -20,6 +21,12 @@ const save = (patch) => { try { localStorage.setItem(STORE, JSON.stringify({ ...
 
 const board = createBoard($('board'));
 let engine = null, engineLevel = null, starting = null;
+const coachFace = () => document.querySelector('#review .coach .avatar');
+const voice = createVoice({
+  enabled: () => $('voice').checked,
+  onStart: () => coachFace().classList.add('talking'),
+  onEnd: () => hush(coachFace()),
+});
 let trainer = null, styleView = null, styleUser = '';
 let run = 0;          // erhöht sich, um eine laufende Analyse abzubrechen
 let cur = null;       // { game, review, opening, ply, flip, retry }
@@ -102,7 +109,7 @@ $('pgnGo').onclick = () => {
 function openStyle() {
   run++;
   cur = null;
-  window.speechSynthesis?.cancel();
+  voice.stop();
   show('style');
   styleView.start(styleUser);
 }
@@ -241,14 +248,6 @@ function say(text, cls, mood = 'happy') {
   $('say').textContent = text;
   $('verdict').textContent = cls ? BADGE[cls].label : '';
   $('verdict').style.background = cls ? BADGE[cls].color : '';
-  if ($('voice').checked && window.speechSynthesis) {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'de-DE';
-    u.onstart = () => face.classList.add('talking');
-    u.onend = () => hush(face);
-    speechSynthesis.speak(u);
-  }
 }
 
 function actions(...list) {
@@ -290,6 +289,7 @@ function goto(ply) {
   const on = $('moves').querySelector('.on');
   if (on) $('moves').scrollTop = on.parentElement.offsetTop - 80;
   if (!m) {
+    voice.play('start');
     const elo = cur.elo[game.color];
     say(summary(review, game.color, config.name, game.result) + (elo ? ` In dieser Partie hast du ungefähr auf dem Niveau von ${elo} Elo gespielt${review.moves.length < 20 ? ', bei so wenigen Zügen ist das aber sehr grob' : ''}.` : ''));
     actions(['Schlüsselmomente ansehen', nextKey, true], ['Von vorne durchgehen', () => goto(1)]);
@@ -304,7 +304,9 @@ function goto(ply) {
     ['Warum?', () => explainWhy(cur.ply), true],
     ['Nächster Schlüsselmoment', nextKey],
   );
-  if (cur.ply === review.moves.length) celebrate();
+  if (cur.ply === review.moves.length && game.result === 'win' && !cur.danced) { voice.stop(); celebrate(); return; }
+  const over = cur.ply === review.moves.length && (game.result === 'loss' || game.result === 'draw');
+  voice.play(over ? 'ende' : kindFor(m.cls, mine));
 }
 
 function celebrate() {
@@ -314,7 +316,7 @@ function celebrate() {
   // Sie startet beim nächsten selbst gezogenen Zug von allein neu.
   engine?.quit();
   engine = null;
-  dance(config.name);
+  dance(config.name, $('voice').checked ? clipUrl('sieg') : null);
 }
 
 function explainWhy(ply) {
@@ -360,7 +362,7 @@ function startRetry(ply) {
     const c = new Chess(m.fenBefore);
     c.move({ from: move.from, to: move.to, promotion: move.promotion });
     board.set({ fen: c.fen(), flip: cur.flip, lastMove: [move.from, move.to] });
-    const done = (text, cls) => { board.set({ fen: c.fen(), flip: cur.flip, lastMove: [move.from, move.to], badge: cls }); say(text, cls, moodFor(cls, true)); actions(['Weiter', nextKey, true], ['Zurück zur Partie', () => goto(ply)]); };
+    const done = (text, cls) => { board.set({ fen: c.fen(), flip: cur.flip, lastMove: [move.from, move.to], badge: cls }); say(text, cls, moodFor(cls, true)); voice.play(kindFor(cls, true)); actions(['Weiter', nextKey, true], ['Zurück zur Partie', () => goto(ply)]); };
     const again = (text) => { say(text, undefined, 'think'); actions(['Noch einmal', () => { ask(); say('Neuer Versuch: Du bist am Zug.'); }, true], ['Zurück zur Partie', () => goto(ply)]); };
     if (uciOf(move) === m.bestUci || c.isCheckmate()) return done(`Ja${config.name ? `, ${config.name}` : ''}! ${sanDe(move.san)} ist genau der Zug. Richtig gut gesehen.`, 'best');
     if (uciOf(move) === m.uci) return again('Das war der Zug aus der Partie. Finde etwas Besseres!');
@@ -438,6 +440,7 @@ function showFree(m) {
   board.onMove(freeMove);
   renderEval(m.scoreAfter);
   say(explain(m, { mine, name: config.name }), m.cls, moodFor(m.cls, mine));
+  voice.play(kindFor(m.cls, mine));
   actions(
     !over && ['Was passiert jetzt?', () => engineMove(m.fenAfter, m.replyUci), true],
     ['Warum?', () => {
@@ -465,7 +468,7 @@ function takeBack() {
 
 function goHome() {
   run++;
-  window.speechSynthesis?.cancel();
+  voice.stop();
   cur = null;
   renderArchive();
   show('start');
@@ -475,7 +478,7 @@ $('home').onclick = goHome;
 $('tabGames').onclick = goHome;
 $('tabPuzzles').onclick = () => {
   run++;
-  window.speechSynthesis?.cancel();
+  voice.stop();
   cur = null;
   show('puzzles');
   trainer.open();
@@ -495,6 +498,8 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowLeft') goto(cur.ply - 1);
   if (e.key === 'ArrowRight') goto(cur.ply + 1);
 });
+$('voice').checked = load().voice !== false;
+$('voice').onchange = () => { save({ voice: $('voice').checked }); if (!$('voice').checked) voice.stop(); };
 $('strength').onchange = () => save({ speed: $('strength').value });
 
 /* ---------- Start ---------- */
