@@ -506,7 +506,7 @@ $('strength').onchange = () => save({ speed: $('strength').value });
 
 mountAvatars();
 document.querySelector('#loading .avatar').dataset.mood = 'think';
-trainer = createTrainer({ config, load, save });
+trainer = createTrainer({ config, load, save, voice });
 styleView = createStyleView({
   config,
   practise: (rating) => {

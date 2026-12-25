@@ -1,10 +1,10 @@
 /** Liams echte Stimme: kurze Aufnahmen passend zum Zug (die genaue Erklärung steht als Text daneben) */
 const DIR = new URL('../voice/', import.meta.url);
-export const CLIPS = { start: 3, brillant: 3, gut: 4, theorie: 2, ungenau: 3, fehler: 4, sieg: 2, ende: 2 };
+export const CLIPS = { start: 5, brillant: 5, gut: 7, theorie: 3, ungenau: 5, fehler: 7, sieg: 3, ende: 3, gegner: 3, geloest: 2 };
 
 const KINDS = { brilliant: 'brillant', great: 'gut', best: 'gut', excellent: 'gut', good: 'gut', forced: 'gut', book: 'theorie', inaccuracy: 'ungenau', mistake: 'fehler', miss: 'fehler', blunder: 'fehler' };
-/** Gruppe zur Zugbewertung; nur für eigene Züge, sonst würde er Miri für Gegnerzüge loben */
-export const kindFor = (cls, mine) => (mine ? KINDS[cls] ?? null : null);
+/** Gruppe zur Zugbewertung. Beim Gegner nur dessen Fehler, sonst würde er Miri für Gegnerzüge loben */
+export const kindFor = (cls, mine) => (mine ? KINDS[cls] ?? null : KINDS[cls] === 'fehler' ? 'gegner' : null);
 
 const last = {};
 /** Zufällige Aufnahme der Gruppe, nie zweimal dieselbe hintereinander */

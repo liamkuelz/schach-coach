@@ -7,7 +7,7 @@ import { talk } from './avatar.js';
 
 const THEMES = { fork: 'Gabel', pin: 'Fesselung', skewer: 'Spieß', discoveredAttack: 'Abzugsangriff', doubleCheck: 'Doppelschach', mateIn1: 'Matt in 1', mateIn2: 'Matt in 2', mateIn3: 'Matt in 3', backRankMate: 'Grundreihenmatt', smotheredMate: 'ersticktes Matt', hangingPiece: 'ungedeckte Figur', sacrifice: 'Opfer', deflection: 'Ablenkung', attraction: 'Hinlenkung', trappedPiece: 'gefangene Figur', promotion: 'Umwandlung', endgame: 'Endspiel', zugzwang: 'Zugzwang', clearance: 'Räumung', interference: 'Unterbrechung', xRayAttack: 'Röntgenangriff', quietMove: 'stiller Zug', defensiveMove: 'Verteidigung', intermezzo: 'Zwischenzug' };
 
-export function createTrainer({ config, load, save }) {
+export function createTrainer({ config, load, save, voice }) {
   const $ = (id) => document.getElementById(id);
   const board = createBoard($('pboard'));
   let list = null, state = null, run = 0, clean = true, streak = 0, flip = false;
@@ -106,6 +106,7 @@ export function createTrainer({ config, load, save }) {
       return;
     }
     if (result.reply) later(600, () => show(state.fen, result.reply));
+    voice?.play('geloest');
     if (clean) streak++;
     save({ solved: [...new Set([...(load().solved || []), state.id])].slice(-2000) });
     stats();
@@ -121,6 +122,6 @@ export function createTrainer({ config, load, save }) {
 
   return {
     open() { stats(); if (!state) next(); else if (!$('pactions').children.length) next(); },
-    stop() { run++; state = null; },
+    stop() { run++; state = null; voice?.stop(); },
   };
 }
