@@ -10,5 +10,12 @@ export function matchPieces(prev, next) {
     for (const [sq, code] of free) if (code === p.code && (!best || dist(sq, p.sq) < dist(best, p.sq))) best = sq;
     if (best) { free.delete(best); from[i] = best; }
   });
+  // Umwandlung: der Bauer gleitet zum Zielfeld und wird dabei zur neuen Figur
+  next.forEach((p, i) => {
+    if (from[i] || p.code[1] === 'p') return;
+    const last = p.code[0] === 'w' ? '7' : '2', end = p.code[0] === 'w' ? '8' : '1';
+    if (p.sq[1] !== end) return;
+    for (const [sq, code] of free) if (code === p.code[0] + 'p' && sq[1] === last && dist(sq, p.sq) < 1.5) { free.delete(sq); from[i] = sq; break; }
+  });
   return { from, removed: [...free.keys()] };
 }

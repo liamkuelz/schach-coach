@@ -73,7 +73,8 @@ progress { width: min(360px, 90%); display: block; margin: 0 auto 14px; accent-c
 @keyframes cheer { 50% { transform: translateY(-7px); } }
 @keyframes shake { 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .avatar * { animation: none !important; } }
-.piece { transition: transform .25s ease, opacity .22s ease; animation: appear .25s ease; }
+.piece { transition: transform .25s ease, opacity .22s ease; }
+.piece.new { animation: appear .25s ease; }
 .piece.instant { transition: none; }
 .piece.gone { opacity: 0; }
 @keyframes appear { from { opacity: 0; } }
@@ -148,3 +149,24 @@ label { min-width: 0; }
 #who::backdrop { background: #000a; }
 #who .row { justify-content: center; }
 .link { border: 0; background: none; text-decoration: underline; color: var(--muted); margin-top: 8px; }
+/* Deine Fehler üben */
+.modes { margin: 0 0 12px; }
+.modes button { flex: 1; }
+.modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+/* Handy: Coach direkt unterm Brett, Weiter und Zurück fest am unteren Rand */
+@media (max-width: 920px) {
+  #review { display: flex; flex-direction: column; gap: 0; padding-bottom: 84px; }
+  #review > .left, #review > .right { display: contents; }
+  #review .right > * { order: 2; }
+  #review .right > .coach { order: 1; min-height: 0; gap: 10px; padding: 10px; margin: 0 0 8px; }
+  #review .left > p { order: 3; margin-top: 0; }
+  #review .coach .avatar { width: 56px; height: 56px; border-width: 2px; }
+  #review #say { margin: 4px 0 6px; line-height: 1.35; }
+  #review #actions { margin-top: 4px; gap: 6px; }
+  #review #actions button { padding: 7px 10px; font-size: .9rem; }
+  #review .voice { margin-top: 4px; }
+  #review .player { padding-top: 3px; padding-bottom: 3px; }
+  #review .controls { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  body:has(#review:not([hidden])) header { position: static; }
+  body:has(#review:not([hidden])) footer { padding-bottom: 84px !important; }
+}

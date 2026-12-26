@@ -7,6 +7,8 @@ import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review
 import { dance } from './party.js';
 import { createVoice, kindFor, endKind, clipUrl } from './voice.js';
 import { createTrainer } from './trainer.js';
+import { initSound } from './sound.js';
+import { collectMistakes } from './mistakes.js';
 import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
@@ -493,13 +495,26 @@ document.addEventListener('keydown', (e) => {
 });
 $('voice').checked = load().voice !== false;
 $('voice').onchange = () => { save({ voice: $('voice').checked }); if (!$('voice').checked) voice.stop(); };
+let moveSound = load().sound !== false;
+const soundLabel = () => { $('soundToggle').textContent = moveSound ? '🔊' : '🔇'; $('soundToggle').setAttribute('aria-pressed', String(moveSound)); };
+$('soundToggle').onclick = () => { moveSound = !moveSound; save({ sound: moveSound }); soundLabel(); };
+soundLabel();
+initSound(() => moveSound);
 $('strength').onchange = () => save({ speed: $('strength').value });
 
 /* ---------- Start ---------- */
 
 mountAvatars();
 document.querySelector('#loading .avatar').dataset.mood = 'think';
-trainer = createTrainer({ config, load, save, voice });
+// Das Nachrechnen aller Partien dauert am Handy spürbar, darum merken, bis sich das Archiv ändert
+let mistakeKey = null, mistakeList = [];
+function cachedMistakes() {
+  const archive = load().archive || [];
+  const key = archive.map((a) => `${a.game.id}${a.level}`).join();
+  if (key !== mistakeKey) { mistakeKey = key; mistakeList = collectMistakes(archive); }
+  return mistakeList;
+}
+trainer = createTrainer({ config, load, save, voice, mistakes: cachedMistakes, evaluate: quickEval });
 styleView = createStyleView({
   config,
   practise: (rating) => {

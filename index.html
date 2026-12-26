@@ -11,7 +11,7 @@
 <body>
   <header>
     <button id="home" class="brand"><span class="avatar small"></span><span id="brand">Schach-Coach</span></button>
-    <nav class="tabs"><button id="tabGames" class="on">Partien</button><button id="tabPuzzles">Taktik</button></nav>
+    <nav class="tabs"><button id="tabGames" class="on">Partien</button><button id="tabPuzzles">Taktik</button><button id="soundToggle" type="button" aria-label="Zuggeräusche an oder aus" title="Zuggeräusche"></button></nav>
   </header>
 
   <main id="start">
@@ -111,10 +111,17 @@
         </div>
       </section>
       <section class="card">
+        <div class="row modes">
+          <button id="modeNew" type="button" class="on">Neue Aufgaben</button>
+          <button id="modeMine" type="button">Deine Fehler</button>
+        </div>
+        <div id="newBox">
         <label for="elo">Schwierigkeit: <b id="eloValue">1000</b> Elo</label>
         <input type="range" id="elo" min="400" max="2800" step="100">
         <p class="muted" id="pstats"></p>
         <p class="muted">Aufgaben: Lichess-Datenbank (CC0)</p>
+        </div>
+        <p class="muted" id="mineStats" hidden></p>
       </section>
     </div>
   </main>

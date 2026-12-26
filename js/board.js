@@ -1,5 +1,6 @@
 import { Chess } from '../vendor/chess.js';
 import { matchPieces } from './anim.js';
+import { soundFor, playSound } from './sound.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -51,15 +52,23 @@ export function createBoard(el) {
       setTimeout(() => node.remove(), 250);
     }
     const now = new Map();
+    const moved = from.filter((sq, i) => sq && sq !== next[i].sq).length;
+    if (shown.size && !turned) playSound(soundFor(moved, removed.length, chess.inCheck()));
     next.forEach((p, i) => {
       let node = from[i] && shown.get(from[i]).node;
       if (!node) {
         node = document.createElementNS(NS, 'g');
-        node.setAttribute('class', 'piece');
+        node.setAttribute('class', 'piece new');
         node.innerHTML = `<use href="#${p.code}"/>`;
         layer.append(node);
       }
       node.classList.toggle('instant', turned);
+      if (from[i]) {
+        node.classList.remove('new');
+        const use = node.firstElementChild;
+        if (use.getAttribute('href') !== `#${p.code}`) use.setAttribute('href', `#${p.code}`);   // Umwandlung
+        if (from[i] !== p.sq) { layer.append(node); node.getBoundingClientRect(); }              // gleitet über die anderen
+      }
       place(node, p.sq);
       now.set(p.sq, { code: p.code, node });
     });
