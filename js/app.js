@@ -9,6 +9,7 @@ import { createVoice, kindFor, endKind, clipUrl } from './voice.js';
 import { createTrainer } from './trainer.js';
 import { initSound } from './sound.js';
 import { collectMistakes } from './mistakes.js';
+import { mergeProgress, renderProgress } from './progress.js';
 import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
 import { findOpening } from './openings.js';
@@ -57,7 +58,12 @@ async function getEngine(level) {
 
 let loaded = [];
 // Schon analysierte Partien öffnen sofort; in der Liste bekommen sie ein Häkchen
+function showProgress() {
+  renderProgress($('progressBox'), mergeProgress(load().progress, load().archive));
+}
+
 function renderList() {
+  showProgress();
   const analysed = new Map((load().archive || []).map((x) => [x.game.id, x]));
   renderGames($('games'), loaded, { analysed, onPick: analyse });
 }
@@ -142,6 +148,7 @@ async function analyse(game) {
     if (mine !== run) return;
     openReview(game, evals);
     const entry = { game, evals: cur.evals, level, accuracy: cur.review.accuracy[game.color] ?? 0, elo: cur.elo[game.color] };
+    save({ progress: mergeProgress(mergeProgress(load().progress, load().archive), [entry]) });
     save({ archive: [entry, ...(load().archive || []).filter((a) => a.game.id !== game.id)].slice(0, 20) });
   } catch (err) {
     if (mine !== run) return;
@@ -505,6 +512,7 @@ $('strength').onchange = () => save({ speed: $('strength').value });
 /* ---------- Start ---------- */
 
 mountAvatars();
+showProgress();
 document.querySelector('#loading .avatar').dataset.mood = 'think';
 // Das Nachrechnen aller Partien dauert am Handy spürbar, darum merken, bis sich das Archiv ändert
 let mistakeKey = null, mistakeList = [];

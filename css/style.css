@@ -170,3 +170,16 @@ label { min-width: 0; }
   body:has(#review:not([hidden])) header { position: static; }
   body:has(#review:not([hidden])) footer { padding-bottom: 84px !important; }
 }
+/* Fortschrittskurve */
+#progressBox { margin-top: 12px; }
+#progressBox summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.trend { margin: 10px 0 14px; }
+.trend figcaption span { color: var(--muted); font-size: .85rem; }
+.trend svg { display: block; width: 100%; max-width: 640px; }
+.trend text { fill: var(--muted); font-size: 9px; }
+.trend .grid { stroke: var(--line); stroke-width: 1; }
+.trend polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.trend circle { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.trend .point:hover circle, .trend .point:focus circle { r: 6px; }
+.trend .point:focus { outline: none; }
+.trend .readout { margin: 2px 0 0; min-height: 1.3em; }
