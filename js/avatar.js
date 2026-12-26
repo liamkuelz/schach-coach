@@ -1,5 +1,7 @@
 /** Gezeichnete, animierte Coach-Figur (SVG). Stimmungen: happy, wow, think, sad. */
 
+import config from './config.js';
+
 const eye = (x, side) => `
   <g class="eye">
     <path d="M${x - 10.5} 98 Q${x - 1} 89.5 ${x + 10.5} 96.5 Q${x + 1} 104.5 ${x - 10.5} 98 Z" fill="#fbf8f5"/>
@@ -65,9 +67,12 @@ const SVG = `
   </g>
 </svg>`;
 
+// Ohne Personalisierung: ein Springer statt der Liam-Figur
+const PLAIN = '<svg viewBox="0 0 200 200" aria-hidden="true"><text x="100" y="148" font-size="140" text-anchor="middle" fill="#2b2730">♞\uFE0E</text></svg>';
+
 export function mountAvatars(root = document) {
   for (const el of root.querySelectorAll('.avatar')) {
-    el.innerHTML = SVG;
+    el.innerHTML = config.personal ? SVG : PLAIN;
     el.dataset.mood ||= 'happy';
   }
 }

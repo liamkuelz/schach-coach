@@ -139,7 +139,12 @@
     <div id="sresult"></div>
   </main>
 
-  <footer class="muted" style="text-align:center;padding:12px">Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3) · Figuren: Cburnett, CC BY-SA 3.0 · 3D: three.js (MIT) · Unabhängiges Projekt, nicht von Chess.com</footer>
+  <footer class="muted" style="text-align:center;padding:12px">Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js</a> (GPLv3) · Figuren: Cburnett, CC BY-SA 3.0 · 3D: three.js (MIT) · Unabhängiges Projekt, nicht von Chess.com<br><button id="switchMode" type="button" class="link"></button></footer>
+
+  <dialog id="who">
+    <h2>Bist du Miri?</h2>
+    <div class="row"><button id="isMiri" type="button" class="primary">Ja, ich bin’s</button><button id="notMiri" type="button">Nein</button></div>
+  </dialog>
 
   <dialog id="gift">
     <div class="avatar big"></div>

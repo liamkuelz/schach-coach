@@ -24,7 +24,7 @@ const board = createBoard($('board'));
 let engine = null, engineLevel = null, starting = null;
 const coachFace = () => document.querySelector('#review .coach .avatar');
 const voice = createVoice({
-  enabled: () => $('voice').checked,
+  enabled: () => config.personal && $('voice').checked,
   onStart: () => coachFace().classList.add('talking'),
   onEnd: () => hush(coachFace()),
 });
@@ -303,7 +303,7 @@ function goto(ply) {
 }
 
 function celebrate() {
-  if (cur.game.result !== 'win' || cur.danced) return;
+  if (!config.personal || cur.game.result !== 'win' || cur.danced) return;
   cur.danced = true;
   // Engine vorher beenden: zusammen mit der 3D-Grafik wird Handys sonst der Speicher knapp (Seite stürzt ab).
   // Sie startet beim nächsten selbst gezogenen Zug von allein neu.
@@ -402,7 +402,7 @@ function engineMove(fen, known) {
   quickEval(fen).then((e) => go(e.lines[0]?.pv[0])).catch(() => say('Die Engine will gerade nicht. Versuch es noch einmal.'));
 }
 
-/** Zug abseits der Partie: auf dem Brett zeigen und von Liam bewerten lassen */
+/** Zug abseits der Partie: auf dem Brett zeigen und vom Coach bewerten lassen */
 async function freeMove(move) {
   const game = cur, run = ++cur.playing;
   const { before, after } = move;
@@ -518,7 +518,18 @@ const stored = load();
 $('user').value = stored.user || config.chesscomUser;
 $('strength').value = stored.speed || 'fast';
 if (config.name) { $('brand').textContent = `${config.name}s Schach-Coach`; document.title = `${config.name}s Schach-Coach`; }
-if (!stored.welcomed) {
+// Beim ersten Besuch fragen; die Antwort lädt die Seite neu, damit überall der passende Modus gilt
+const answer = (miri) => {
+  save({ miri });
+  if (load().miri === miri) location.reload(); else $('who').close();
+};
+$('isMiri').onclick = () => answer(true);
+$('notMiri').onclick = () => answer(false);
+$('switchMode').textContent = config.personal ? `Nicht ${config.name}?` : 'Ich bin Miri';
+$('switchMode').onclick = () => answer(!config.personal);
+$('voice').closest('label').hidden = !config.personal;
+if (stored.miri === undefined) $('who').showModal();
+else if (config.personal && !stored.welcomed) {
   $('giftTitle').textContent = config.name ? `Für dich, ${config.name}!` : 'Ein Geschenk für dich!';
   $('giftText').textContent = config.dedication;
   $('giftFrom').textContent = config.from ? `Alles Liebe, ${config.from}` : '';

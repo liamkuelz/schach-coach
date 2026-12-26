@@ -2,6 +2,7 @@
 import { Chess } from '../vendor/chess.js';
 import { findOpening } from './openings.js';
 import { mountAvatars } from './avatar.js';
+import config from './config.js';
 
 const SPEED = { bullet: ['🚀', 'Bullet'], blitz: ['⚡', 'Blitz'], rapid: ['⏱️', 'Rapid'], daily: ['📅', 'Daily'] };
 const RESULT = { win: 'Sieg', loss: 'Niederlage', draw: 'Remis' };
@@ -41,20 +42,23 @@ export function dayLabel(date, now = Date.now()) {
 const MOOD = { win: 'wow', loss: 'sad', draw: 'think' };
 const LINES = {
   checkmated: { win: ['Matt! Verneigt euch 👑', 'König erlegt 🏹', 'Schachmatt, Baby 💅'], loss: ['Autsch, voll erwischt 🙈', 'Der König braucht Trost 🫂', 'Revanche ist Pflicht 😤'] },
-  resigned: { win: ['Gegner wirft das Handtuch 🏳️', 'Zu stark für diese Welt 💪', 'Die weiße Fahne weht 🏳️', 'Aufgegeben. Verständlich 😌', 'Miri macht kurzen Prozess ⚖️', 'Angst vor deiner Dame 👸', 'Liam applaudiert stehend 👏', 'Eiskalt abgeräumt 🧊'], loss: ['Taktischer Rückzug 🐢', 'Heute nicht, morgen wieder 💜'] },
+  resigned: { win: ['Gegner wirft das Handtuch 🏳️', 'Zu stark für diese Welt 💪', 'Die weiße Fahne weht 🏳️', 'Aufgegeben. Verständlich 😌', 'Kurzer Prozess ⚖️', 'Angst vor deiner Dame 👸', 'Standing Ovations 👏', 'Eiskalt abgeräumt 🧊'], loss: ['Taktischer Rückzug 🐢', 'Heute nicht, morgen wieder 💜'] },
   timeout: { win: ['Die Uhr ist dein Freund ⏰', 'Gegner die Zeit geklaut ⌛'], loss: ['Die Uhr war gemein ⏰', 'Zu schön gegrübelt, Zeit weg ⌛'] },
-  abandoned: { win: ['Geflüchtet vor Miri 🏃', 'Gegner spurlos verschwunden 👻'], loss: ['Kurz mal weg gewesen? 👀'] },
+  abandoned: { win: ['Fluchtartig verschwunden 🏃', 'Gegner spurlos verschwunden 👻'], loss: ['Kurz mal weg gewesen? 👀'] },
 };
 const OTHER = {
-  win: ['Sieg! Liam ist verliebt 😍', 'Queen-Verhalten 👑'],
-  loss: ['Lehrgeld bezahlt 📚', 'Kopf hoch, Miri 🌷'],
+  win: ['Sauber gewonnen 🌟', 'Queen-Verhalten 👑'],
+  loss: ['Lehrgeld bezahlt 📚', 'Kopf hoch 🌷'],
   draw: ['Gerechte Teilung 🤝', 'Friedensvertrag unterzeichnet 🕊️'],
 };
 const DRAWS = { stalemate: 'Patt! Nichts geht mehr 🧊', repetition: 'Und täglich grüßt der Zug 🔁', agreed: 'Waffenstillstand 🕊️', insufficient: 'Keine Munition mehr 🪶', timevsinsufficient: 'Von der Uhr gerettet ⏳' };
 
 /** Freche Kartenüberschrift; dieselbe Partie bekommt immer dieselbe */
-export function headline(game, moves) {
+export function headline(game, moves, name = config.name) {
   const pick = (list) => list[[...String(game.id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % list.length];
+  // Miri bekommt ein paar eigene Sprüche
+  const own = name && { win: `${name} macht kurzen Prozess ⚖️`, loss: `Kopf hoch, ${name} 🌷` }[game.result];
+  if (own && pick([0, 1, 2, 3]) === 0 && moves < 60 && !(game.result === 'win' && (game.oppRating - game.myRating >= 80 || (game.end === 'checkmated' && moves <= 25)))) return own;
   if (game.result === 'draw') return DRAWS[game.end] || pick(OTHER.draw);
   if (game.result === 'win') {
     const giant = game.oppRating - game.myRating;
@@ -109,7 +113,7 @@ function card(game, done, onClick) {
         <div class="opp">⚔️ ${esc(game.opp)} <span>${esc(game.oppRating || '')}</span></div>
         <div>${icon} ${esc(speed)} · ${game.color === 'w' ? '⚪ Weiß' : '⚫ Schwarz'} · ${d.moves} Züge</div>
         ${d.opening ? `<div>📖 ${esc(d.opening)}</div>` : ''}
-        <div class="done">${done ? `✓ ${done.accuracy.toFixed(0)} % genau` : 'Antippen und mit Liam ansehen ▶'}</div>
+        <div class="done">${done ? `✓ ${done.accuracy.toFixed(0)} % genau` : `Antippen und mit ${config.personal ? config.coachName : 'dem Coach'} ansehen ▶`}</div>
       </div>
     </div>`;
   li.onclick = onClick;

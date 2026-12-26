@@ -143,3 +143,8 @@ header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 /* lange Auswahltexte dürfen die Seite am Handy nicht verbreitern */
 select { max-width: 100%; }
 label { min-width: 0; }
+/* Frage beim ersten Besuch */
+#who { text-align: center; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--ink); padding: 24px; }
+#who::backdrop { background: #000a; }
+#who .row { justify-content: center; }
+.link { border: 0; background: none; text-decoration: underline; color: var(--muted); margin-top: 8px; }

@@ -67,11 +67,11 @@ export function analyseStyle(stats, name) {
     { label: 'Angriffslust', value: attack }, { label: 'Übersicht', value: safety }, { label: 'Kampfgeist', value: fight },
   ].filter((s) => s.value != null).map((s) => ({ ...s, value: clamp(s.value) }));
 
-  const type = attack >= 60 ? { icon: '🔥', title: 'Die Angreiferin', text: `${who}, du suchst den Kampf: viele Schlagzüge, viele Schachs. Bei dir wird es selten langweilig.` }
-    : fight >= 65 ? { icon: '🦁', title: 'Die Löwin', text: `${who}, du gibst nicht auf. Auch aus schlechten Stellungen holst du noch Punkte.` }
+  const type = attack >= 60 ? { icon: '🔥', title: name ? 'Die Angreiferin' : 'Angriffslustig', text: `${who}, du suchst den Kampf: viele Schlagzüge, viele Schachs. Bei dir wird es selten langweilig.` }
+    : fight >= 65 ? { icon: '🦁', title: name ? 'Die Löwin' : 'Löwenherz', text: `${who}, du gibst nicht auf. Auch aus schlechten Stellungen holst du noch Punkte.` }
     : safety >= 70 ? { icon: '🏰', title: 'Die Festung', text: `${who}, du spielst umsichtig und machst deinem Gegner nur wenige Geschenke.` }
-    : length >= 38 ? { icon: '🦉', title: 'Die Ausdauernde', text: `${who}, deine Partien gehen lang. Du hast Geduld und bleibst dran.` }
-    : { icon: '🎨', title: 'Die Kreative', text: `${who}, du probierst gern aus und spielst nach Gefühl. Daraus lässt sich viel machen.` };
+    : length >= 38 ? { icon: '🦉', title: name ? 'Die Ausdauernde' : 'Ausdauerprofi', text: `${who}, deine Partien gehen lang. Du hast Geduld und bleibst dran.` }
+    : { icon: '🎨', title: name ? 'Die Kreative' : 'Freigeist', text: `${who}, du probierst gern aus und spielst nach Gefühl. Daraus lässt sich viel machen.` };
 
   // Stärken: die besten Eigenschaften zuerst
   const praise = {

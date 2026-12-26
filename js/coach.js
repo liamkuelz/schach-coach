@@ -78,7 +78,7 @@ function describe(m, { mine, opening } = {}) {
   if (after.isCheckmate()) return mine ? `Schachmatt! ${san} beendet die Partie. Stark gemacht!` : `${san} ist Schachmatt. Schau dir an, ab wann der König nicht mehr zu retten war.`;
   if (m.cls === 'book') return `${san} ist ein bekannter Eröffnungszug${opening ? ` (${opening})` : ''}.${does.length ? ` Er ${does[0]}.` : ''}`;
   if (m.cls === 'forced') return `${san} war der einzige erlaubte Zug.`;
-  if (m.cls === 'brilliant') return mine ? `Brillant! ${san} gibt Material her, und trotzdem stehst du prima. So etwas sieht nicht jede!` : `Ein brillantes Opfer deines Gegners: ${san}.`;
+  if (m.cls === 'brilliant') return mine ? `Brillant! ${san} gibt Material her, und trotzdem stehst du prima. So etwas sieht man nicht oft!` : `Ein brillantes Opfer deines Gegners: ${san}.`;
   if (m.cls === 'great') return `${mine ? 'Großartig!' : 'Stark vom Gegner.'} ${san} war der einzige wirklich gute Zug.${does.length ? ` Er ${does[0]}.` : ''}`;
 
   const bad = ['inaccuracy', 'mistake', 'blunder', 'miss'].includes(m.cls);
