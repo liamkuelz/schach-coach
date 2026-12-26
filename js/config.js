@@ -10,6 +10,7 @@ const miri = {
 // Für alle anderen: kein Name, neutraler Coach, keine Stimme, kein Siegestanz
 const everyone = { personal: false, name: '', chesscomUser: '', from: '', dedication: '', coachName: 'Coach' };
 
-let answer;
-try { answer = JSON.parse(localStorage.getItem('schachcoach'))?.miri; } catch { /* kein Speicher */ }
-export default answer === true ? miri : everyone;
+// Die Antwort gilt nur für das eine Neuladen direkt danach: Beim nächsten Öffnen wird wieder gefragt
+let answer = null;
+try { answer = sessionStorage.getItem('miri'); sessionStorage.removeItem('miri'); } catch { /* kein Speicher */ }
+export default { ...(answer === '1' ? miri : everyone), answered: answer !== null };

@@ -518,17 +518,16 @@ const stored = load();
 $('user').value = stored.user || config.chesscomUser;
 $('strength').value = stored.speed || 'fast';
 if (config.name) { $('brand').textContent = `${config.name}s Schach-Coach`; document.title = `${config.name}s Schach-Coach`; }
-// Beim ersten Besuch fragen; die Antwort lädt die Seite neu, damit überall der passende Modus gilt
+// Bei jedem Öffnen fragen; die Antwort lädt die Seite neu, damit überall der passende Modus gilt
 const answer = (miri) => {
-  save({ miri });
-  if (load().miri === miri) location.reload(); else $('who').close();
+  try { sessionStorage.setItem('miri', miri ? '1' : '0'); location.reload(); } catch { $('who').close(); }
 };
 $('isMiri').onclick = () => answer(true);
 $('notMiri').onclick = () => answer(false);
 $('switchMode').textContent = config.personal ? `Nicht ${config.name}?` : 'Ich bin Miri';
 $('switchMode').onclick = () => answer(!config.personal);
 $('voice').closest('label').hidden = !config.personal;
-if (stored.miri === undefined) $('who').showModal();
+if (!config.answered) $('who').showModal();
 else if (config.personal && !stored.welcomed) {
   $('giftTitle').textContent = config.name ? `Für dich, ${config.name}!` : 'Ein Geschenk für dich!';
   $('giftText').textContent = config.dedication;
