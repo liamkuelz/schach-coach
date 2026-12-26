@@ -5,7 +5,7 @@ import { createEngine } from './engine.js';
 import { createBoard, BADGE } from './board.js';
 import { buildReview, terminalScore, winPct, uciOf, estimateElo } from './review.js';
 import { dance } from './party.js';
-import { createVoice, kindFor, clipUrl } from './voice.js';
+import { createVoice, kindFor, endKind, clipUrl } from './voice.js';
 import { createTrainer } from './trainer.js';
 import { createStyleView } from './styleview.js';
 import { explain, summary, sanDe, why, lineFrom } from './coach.js';
@@ -299,7 +299,7 @@ function goto(ply) {
   );
   if (cur.ply === review.moves.length && game.result === 'win' && !cur.danced) { voice.stop(); celebrate(); return; }
   const over = cur.ply === review.moves.length && (game.result === 'loss' || game.result === 'draw');
-  voice.play(over ? 'ende' : kindFor(m.cls, mine));
+  voice.play(over ? endKind(game.result) : kindFor(m.cls, mine));
 }
 
 function celebrate() {

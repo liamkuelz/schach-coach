@@ -1,12 +1,15 @@
 /** Liams echte Stimme: kurze Aufnahmen passend zum Zug (die genaue Erklärung steht als Text daneben) */
 const DIR = new URL('../voice/', import.meta.url);
-export const CLIPS = { start: 5, brillant: 5, gut: 7, theorie: 3, ungenau: 5, fehler: 7, sieg: 3, ende: 3, gegner: 3, geloest: 2 };
+export const CLIPS = { start: 10, brillant: 10, gut: 13, theorie: 6, ungenau: 9, fehler: 13, sieg: 7, ende: 5, verloren: 1, remis: 1, gegner: 7, geloest: 2 };
 
 const KINDS = { brilliant: 'brillant', great: 'gut', best: 'gut', excellent: 'gut', good: 'gut', forced: 'gut', book: 'theorie', inaccuracy: 'ungenau', mistake: 'fehler', miss: 'fehler', blunder: 'fehler' };
 /** Gruppe zur Zugbewertung. Beim Gegner nur dessen Fehler, sonst würde er Miri für Gegnerzüge loben */
 export const kindFor = (cls, mine) => (mine ? KINDS[cls] ?? null : KINDS[cls] === 'fehler' ? 'gegner' : null);
 
 const last = {};
+/** Schlusswort einer nicht gewonnenen Partie: meist allgemein, manchmal passend zu Niederlage oder Remis */
+export const endKind = (result, random = Math.random) => (random() < 0.3 ? (result === 'draw' ? 'remis' : 'verloren') : 'ende');
+
 /** Zufällige Aufnahme der Gruppe, nie zweimal dieselbe hintereinander */
 export function clipUrl(kind, random = Math.random) {
   let n = 1 + Math.floor(random() * CLIPS[kind]);
